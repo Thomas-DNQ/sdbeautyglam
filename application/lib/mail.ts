@@ -12,13 +12,13 @@ export function siteUrl() {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 export function layout(title: string, body: string, cta?: { label: string; url: string }) {
-  return `<div style="background:#f8f4f0;padding:32px 12px;font-family:Helvetica,Arial,sans-serif;color:#1f1a17">
-<div style="max-width:520px;margin:0 auto;background:#fffdfb;border:1px solid #ddd0c6;border-radius:18px;overflow:hidden">
-<div style="background:#1f1a17;color:#fffdfb;padding:22px 26px"><div style="font-family:Georgia,serif;font-size:26px;letter-spacing:-1px">SD</div><div style="font-size:10px;letter-spacing:4px;text-transform:uppercase;opacity:.75">Beauty Glam</div></div>
+  return `<div style="background:#f8f1f2;padding:32px 12px;font-family:Helvetica,Arial,sans-serif;color:#2a1220">
+<div style="max-width:520px;margin:0 auto;background:#fffbfb;border:1px solid #e2cdd3;border-radius:18px;overflow:hidden">
+<div style="background:#2a1220;color:#fffbfb;padding:22px 26px"><div style="font-family:Georgia,serif;font-size:26px;letter-spacing:-1px">SD</div><div style="font-size:10px;letter-spacing:4px;text-transform:uppercase;opacity:.75">Beauty Glam</div></div>
 <div style="padding:26px"><h1 style="font-family:Georgia,serif;font-weight:500;font-size:26px;margin:0 0 14px">${esc(title)}</h1>
-<div style="font-size:15px;line-height:1.6;color:#4a403a">${body}</div>
-${cta ? `<p style="margin:24px 0 4px"><a href="${cta.url}" style="display:inline-block;background:#1f1a17;color:#fffdfb;text-decoration:none;padding:13px 24px;border-radius:999px;font-size:12px;letter-spacing:2px;text-transform:uppercase">${esc(cta.label)}</a></p>` : ""}
-</div><div style="padding:16px 26px;border-top:1px solid #ddd0c6;font-size:12px;color:#8c7a70">${BRAND.name} · ${BRAND.city} · @${BRAND.instagram}</div></div></div>`;
+<div style="font-size:15px;line-height:1.6;color:#533644">${body}</div>
+${cta ? `<p style="margin:24px 0 4px"><a href="${cta.url}" style="display:inline-block;background:#2a1220;color:#fffbfb;text-decoration:none;padding:13px 24px;border-radius:999px;font-size:12px;letter-spacing:2px;text-transform:uppercase">${esc(cta.label)}</a></p>` : ""}
+</div><div style="padding:16px 26px;border-top:1px solid #e2cdd3;font-size:12px;color:#8a6f78">${BRAND.name} · ${BRAND.city} · @${BRAND.instagram}</div></div></div>`;
 }
 
 export async function sendMail(opts: { key: string; kind: string; to: string; subject: string; html: string }) {
@@ -41,13 +41,17 @@ export async function sendMail(opts: { key: string; kind: string; to: string; su
 const what = (b: Booking) => b.services.map((s) => SERVICES.find((x) => x.id === s)?.name || s).join(" + ");
 
 export const MAILS = {
-  received: (b: Booking) => ({
-    key: `received-${b.id}`, kind: "Demande reçue", subject: `Votre demande du ${longDate(b.date)} est bien reçue`,
-    html: layout(`Merci ${b.client_name} !`, `Votre créneau du <b>${longDate(b.date)} à ${hour(b.time)}</b> est bloqué pour <b>${esc(what(b))}</b>.<br>Estimation : <b>${b.estimate} €</b>. Je vous confirme le tarif et l’adresse très vite.`, { label: "Gérer mon rendez-vous", url: `${siteUrl()}/rdv/${b.id}` }),
+  received: (b: Booking, d?: { amount: number; holder: string; iban: string; wero: string; ref: string; deadline_label: string } | null) => ({
+    key: `received-${b.id}`, kind: "Demande reçue", subject: d ? `Plus qu'une étape : l'acompte de ${d.amount} €` : `Votre demande du ${longDate(b.date)} est bien reçue`,
+    html: layout(`Merci ${b.client_name} !`, `Votre créneau du <b>${longDate(b.date)} à ${hour(b.time)}</b> est bloqué pour <b>${esc(what(b))}</b>.<br>Estimation : <b>${b.estimate} €</b>.${d ? `<br><br><b>Pour le valider, envoyez l'acompte de ${d.amount} € avant ${esc(d.deadline_label)}</b> (il est déduit du prix) :<br>${d.wero ? `• Par <b>Wero</b> au <b>${esc(d.wero)}</b><br>` : ""}${d.iban ? `• Par <b>virement</b> : ${esc(d.holder)} · IBAN <b>${esc(d.iban)}</b><br>` : ""}• Motif : <b>${esc(d.ref)}</b><br><br>Sans acompte à cette heure-là, le créneau est libéré automatiquement.` : " Je vous confirme le tarif et l’adresse très vite."}`, { label: "Gérer mon rendez-vous", url: `${siteUrl()}/rdv/${b.id}` }),
+  }),
+  expired: (b: Booking) => ({
+    key: `expired-${b.id}`, kind: "Créneau libéré", subject: `Votre créneau du ${longDate(b.date)} a été libéré`,
+    html: layout("Créneau libéré", `L’acompte pour votre rendez-vous du <b>${longDate(b.date)} à ${hour(b.time)}</b> n’a pas été reçu à temps, le créneau a donc été remis en ligne.<br>Si vous l’avez envoyé entre-temps, répondez-moi et je m’en occupe. Vous pouvez aussi réserver un autre créneau.`, { label: "Réserver", url: `${siteUrl()}/reserver` }),
   }),
   confirmed: (b: Booking, s: Settings) => ({
     key: `confirmed-${b.id}`, kind: "Confirmation", subject: `Rendez-vous confirmé · ${longDate(b.date)} à ${hour(b.time)}`,
-    html: layout("C’est confirmé 💅", `Rendez-vous le <b>${longDate(b.date)} à ${hour(b.time)}</b>.<br>Prestation : ${esc(what(b))}<br>Tarif : <b>${b.final_price ?? b.estimate} €</b>${b.deposit === "due" && s.deposit_amount ? `<br><br>Pour valider, merci de régler l’acompte de <b>${s.deposit_amount} €</b>. ${esc(s.deposit_info)}` : ""}`, { label: "Voir mon rendez-vous", url: `${siteUrl()}/rdv/${b.id}` }),
+    html: layout("C’est confirmé 💅", `Rendez-vous le <b>${longDate(b.date)} à ${hour(b.time)}</b>.<br>Prestation : ${esc(what(b))}<br>Tarif : <b>${b.final_price ?? b.estimate} €</b>${b.deposit === "paid" ? "<br>Acompte bien reçu, merci !" : b.deposit === "due" && s.deposit_amount ? `<br><br>Pour valider, merci de régler l’acompte de <b>${s.deposit_amount} €</b>. ${esc(s.deposit_info)}` : ""}`, { label: "Voir mon rendez-vous", url: `${siteUrl()}/rdv/${b.id}` }),
   }),
   reminder: (b: Booking) => ({
     key: `reminder-${b.id}`, kind: "Rappel J-1", subject: `Rappel : vos ongles demain à ${hour(b.time)}`,

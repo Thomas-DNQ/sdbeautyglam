@@ -1,4 +1,5 @@
 "use client";
+import { DepositBox, type DepositData } from "./DepositBox";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ type Line = { label: string; amount: number; kind?: string };
 type Quote = { lines: Line[]; total: number; giftUsed: number; toPay: number; minutes: number; notes: string[]; reward: number; birthday: boolean; giftBalance: number | null; known: { name: string; stamps: number; birthday: string } | null };
 type Result = {
   booking: { id: string; date: string; time: string; estimate: number; minutes: number; gift_used: number; deposit: string };
-  deposit: { amount: number; info: string };
+  deposit: DepositData;
   lines: Line[];
   client: { stamps: number; referral_code: string; goal: number } | null;
 };
@@ -388,6 +389,7 @@ export function BookingFlow() {
                 </>
               )}
               <p className="muted small" style={{ margin: "8px 0 0" }}>{POLICIES[0]} Annulation gratuite jusqu’à 48 h avant.</p>
+              <p className="muted small" style={{ margin: "6px 0 0" }}>En réservant, vous acceptez les <a href="/mentions-legales" target="_blank" rel="noreferrer">conditions</a> et la <a href="/confidentialite" target="_blank" rel="noreferrer">politique de confidentialité</a>.</p>
             </div>
           </div>
         )}
@@ -436,15 +438,17 @@ function Confirmation({ result, name, main, shape, length, email }: { result: Re
         <div className="eyebrow">Demande envoyée</div>
         <h1 className="display">Merci {name} !</h1>
         <p style={{ color: "var(--ink-2)" }}>
-          Votre créneau du <b>{longDate(b.date)} à {hour(b.time)}</b> est bloqué. SD Beauty Glam vous confirme le tarif et l’adresse par message très vite.
+          Votre créneau du <b>{longDate(b.date)} à {hour(b.time)}</b> est bloqué. {b.deposit === "due" ? "Envoyez l’acompte ci-dessous pour le valider : vous recevez ensuite la confirmation et l’adresse." : "SD Beauty Glam vous confirme le tarif et l’adresse par message très vite."}
         </p>
 
         {email && <p className="small muted" style={{ marginTop: -6 }}>Un email de confirmation part à <b>{email}</b>.</p>}
         {b.deposit === "due" && result.deposit.amount > 0 && (
-          <div className="upsell-hero" style={{ marginBottom: 14 }}>
-            <div className="t"><b>Acompte de {result.deposit.amount} € pour valider</b><br /><small>{FEATURES.onlinePay ? `Réglez-le en ligne par carte en 30 secondes, ou ${result.deposit.info.toLowerCase()}` : result.deposit.info}</small></div>
-            {FEATURES.onlinePay && <button type="button" className="btn sm" onClick={async () => setPayErr((await startPayment({ ref: b.id, part: "deposit" })) || "")}>Payer</button>}
-          </div>
+          FEATURES.onlinePay ? (
+            <div className="upsell-hero" style={{ marginBottom: 14 }}>
+              <div className="t"><b>Acompte de {result.deposit.amount} € pour valider</b><br /><small>{`Réglez-le en ligne par carte en 30 secondes, ou ${result.deposit.info.toLowerCase()}`}</small></div>
+              <button type="button" className="btn sm" onClick={async () => setPayErr((await startPayment({ ref: b.id, part: "deposit" })) || "")}>Payer</button>
+            </div>
+          ) : <DepositBox d={result.deposit} />
         )}
         {payErr && <p className="err">{payErr}</p>}
 

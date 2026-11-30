@@ -3,16 +3,17 @@ import { Header } from "./Header";
 import { ShapeIcon } from "./ShapeIcon";
 import { DesignGallery, FlashNudge, RevealOnScroll, WelcomePopup } from "./Interactive";
 import { BIRTHDAY_PERCENT, BRAND, DUO_DISCOUNT, FEATURES, MIN_NOTICE_HOURS, LENGTHS, LOYALTY, PACKS, POLICIES, priceLabel, SERVICES, SHAPES } from "@/lib/catalog";
-import { getSettings, listPromos, listReviews, listSlots } from "@/lib/store";
-import { hour, longDate, todayISO } from "@/lib/dates";
+import { ensureSlots, getSettings, listPromos, listReviews, listSlots } from "@/lib/store";
+import { hour, longDate, todayISO, parisMs } from "@/lib/dates";
 
 const GALLERY = ["p06", "p02", "p04", "p07", "p01", "p03", "p08", "p05", "p09"];
 
 export async function loadHome() {
   try {
     const today = todayISO();
+    await ensureSlots();
     const [slots, promos, reviews, settings] = await Promise.all([listSlots(today), listPromos(), listReviews(true), getSettings()]);
-    const free = slots.filter((s) => !s.taken && new Date(`${s.date}T${s.time}:00`).getTime() - Date.now() >= MIN_NOTICE_HOURS * 36e5);
+    const free = slots.filter((s) => !s.taken && parisMs(s.date, s.time) - Date.now() >= MIN_NOTICE_HOURS * 36e5);
     const publicPromos = promos.filter((p) => FEATURES.promo && p.active && p.public && (!p.ends || p.ends >= today) && (!p.max_uses || p.uses < p.max_uses));
     const popupPromo = FEATURES.promo && settings.popup_code ? promos.find((p) => p.code === settings.popup_code && p.active) : undefined;
     return { free, flash: free.filter((s) => s.flash > 0), publicPromos, reviews, settings, popupPromo };
@@ -310,8 +311,8 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
       </main>
       <footer className="footer">
         <div className="wrap">
-          <span>© {new Date().getFullYear()} SD Beauty Glam · Nails · Lashes · Brows</span>
-          <span style={{ display: "flex", gap: 16 }}><Link href="/cadeau" className="muted">Cartes cadeaux</Link><Link href="/admin" className="muted">Espace gérante</Link></span>
+          <span>© {new Date().getFullYear()} SD Beauty Glam · Ongles · Pédicure · Brow lift</span>
+          <span style={{ display: "flex", gap: 16, flexWrap: "wrap" }}><Link href="/cadeau" className="muted">Cartes cadeaux</Link><Link href="/mentions-legales" className="muted">Mentions légales</Link><Link href="/confidentialite" className="muted">Confidentialité</Link><Link href="/admin" className="muted">Espace gérante</Link></span>
         </div>
       </footer>
       <div className="mobile-cta">

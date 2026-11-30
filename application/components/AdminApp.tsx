@@ -11,7 +11,7 @@ type Booking = {
   id: string; created_at: string; status: "pending" | "confirmed" | "done" | "cancelled"; client_name: string; phone: string; instagram: string;
   services: string[]; shape: string; length: string; addons: string[]; design: string; estimate: number; final_price: number | null; minutes: number;
   slot_id: string; date: string; time: string; notes: string; has_photo: boolean; referral_used: string | null; reward_used: number;
-  promo_code: string | null; birthday: boolean; flash: number; gift_code: string | null; gift_used: number; deposit: "none" | "due" | "paid"; cancelled_by?: string;
+  promo_code: string | null; birthday: boolean; flash: number; gift_code: string | null; gift_used: number; deposit: "none" | "due" | "paid"; cancelled_by?: string; deposit_ref?: string;
   email?: string; payments?: Pay[]; invoice?: string | null;
 };
 type Slot = { id: string; date: string; time: string; taken: boolean; flash: number };
@@ -19,7 +19,7 @@ type Client = { phone: string; name: string; instagram: string; stamps: number; 
 type Gift = { code: string; kind: string; label: string; pay: number; credit: number; balance: number; buyer_name: string; buyer_phone: string; buyer_email?: string; recipient: string; message: string; status: string; created_at: string; payments?: Pay[]; invoice?: string | null };
 type Wait = { id: string; name: string; phone: string; wish: string; created_at: string; status: string };
 type Review = { id: string; name: string; rating: number; text: string; approved: boolean };
-type Settings = { deposit_amount: number; deposit_info: string; banner: string; owner_whatsapp: string; payment_info: string; popup_code: string } & ASettings;
+type Settings = { deposit_amount: number; deposit_info: string; deposit_holder: string; deposit_iban: string; deposit_wero: string; deposit_hold_hours: number; banner: string; owner_whatsapp: string; payment_info: string; popup_code: string } & ASettings;
 type Data = {
   demo: boolean; bookings: Booking[]; slots: Slot[]; clients: Client[]; promos: Promo[]; gifts: Gift[]; waitlist: Wait[]; reviews: Review[]; settings: Settings;
   invoices: AInvoice[]; expenses: AExpense[]; mails: AMail[]; features: { compta: boolean; online: boolean; stripe: boolean; mail: boolean }; methods: Record<string, string>;
@@ -158,7 +158,7 @@ export function AdminApp({ initiallyAuthed, demo }: { initiallyAuthed: boolean; 
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
             <div>
               <b style={{ fontSize: "1.05rem" }}>{b.client_name}</b> <span className={`pill ${b.status}`}>{STATUS[b.status]}</span>
-              {b.deposit === "due" && b.status !== "cancelled" && <span className="pill pending" style={{ marginLeft: 4 }}>Acompte dû</span>}
+              {b.deposit === "due" && b.status !== "cancelled" && <span className="pill pending" style={{ marginLeft: 4 }}>Acompte attendu{b.deposit_ref ? ` · ${b.deposit_ref}` : ""}</span>}
               {b.deposit === "paid" && <span className="pill confirmed" style={{ marginLeft: 4 }}>Acompte reçu</span>}
               {b.status !== "cancelled" && !!(b.payments || []).length && (dueOf(b) === 0 ? <span className="pill confirmed" style={{ marginLeft: 4 }}>Payé</span> : <span className="pill pending" style={{ marginLeft: 4 }}>Reste {dueOf(b)} €</span>)}
               {b.status === "done" && !(b.payments || []).length && dueOf(b) > 0 && <span className="pill cancelled" style={{ marginLeft: 4 }}>Non encaissé</span>}
@@ -180,6 +180,7 @@ export function AdminApp({ initiallyAuthed, demo }: { initiallyAuthed: boolean; 
               )}
               {b.notes && <div style={{ marginTop: 4, fontStyle: "italic" }}>« {b.notes} »</div>}
               {b.cancelled_by === "client" && <div className="muted">Annulé par la cliente</div>}
+              {b.cancelled_by === "auto" && <div className="muted">Libéré automatiquement : acompte non reçu à temps</div>}
             </div>
           </div>
           <div className="bk-actions">
@@ -199,7 +200,7 @@ export function AdminApp({ initiallyAuthed, demo }: { initiallyAuthed: boolean; 
               </>
             )}
             {b.deposit === "due" && (b.status === "pending" || b.status === "confirmed") && (
-              <button className="btn ghost sm" onClick={() => act({ action: "updateBooking", id: b.id, deposit: "paid" }, "Acompte noté")}>Acompte reçu</button>
+              <button className="btn sm" onClick={() => act({ action: "depositReceived", id: b.id }, "Acompte reçu · RDV confirmé")}>Acompte reçu ✓</button>
             )}
             {(b.status === "pending" || b.status === "confirmed") && <button className="btn ghost sm" onClick={() => act({ action: "updateBooking", id: b.id, status: "cancelled" }, "Annulé · créneau libéré")}>Annuler</button>}
             {b.status === "done" && <a className="btn ghost sm" href={wa(b.phone, reviewMsg)} target="_blank" rel="noreferrer">Demander un avis</a>}
@@ -473,7 +474,11 @@ export function AdminApp({ initiallyAuthed, demo }: { initiallyAuthed: boolean; 
                 <div className="h3" style={{ margin: "18px 0 10px" }}>Paiements</div>
                 {FEATURES.onlinePay && !data.features.stripe && <p className="demo-banner small">Paiement par carte en ligne : {data.demo ? "simulé dans la démo." : "ajoutez la clé Stripe pour l’activer (voir le guide)."}</p>}
                 <div className="field"><label htmlFor="set-dep">Acompte demandé à la réservation (€, 0 = aucun)</label><input id="set-dep" className="input" inputMode="numeric" value={settings.deposit_amount} onChange={(e) => setSettings({ ...settings, deposit_amount: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></div>
-                <div className="field"><label htmlFor="set-depinfo">Comment payer l’acompte</label><textarea id="set-depinfo" className="input" value={settings.deposit_info} onChange={(e) => setSettings({ ...settings, deposit_info: e.target.value })} /></div>
+                <div className="field"><label htmlFor="set-wero">Numéro Wero (laisser vide si pas de Wero)</label><input id="set-wero" className="input" inputMode="tel" value={settings.deposit_wero || ""} onChange={(e) => setSettings({ ...settings, deposit_wero: e.target.value })} placeholder="06 12 34 56 78" /></div>
+                <div className="field"><label htmlFor="set-iban">IBAN pour les virements</label><input id="set-iban" className="input" value={settings.deposit_iban || ""} onChange={(e) => setSettings({ ...settings, deposit_iban: e.target.value })} placeholder="FR76 …" /></div>
+                <div className="field"><label htmlFor="set-holder">Titulaire du compte</label><input id="set-holder" className="input" value={settings.deposit_holder || ""} onChange={(e) => setSettings({ ...settings, deposit_holder: e.target.value })} /></div>
+                <div className="field"><label htmlFor="set-hold">Délai pour envoyer l’acompte (heures)</label><input id="set-hold" className="input" inputMode="numeric" value={settings.deposit_hold_hours ?? 12} onChange={(e) => setSettings({ ...settings, deposit_hold_hours: Number(e.target.value.replace(/\D/g, "")) || 12 })} /></div>
+                <div className="field"><label htmlFor="set-depinfo">Texte affiché si pas d’IBAN ni de Wero</label><textarea id="set-depinfo" className="input" value={settings.deposit_info} onChange={(e) => setSettings({ ...settings, deposit_info: e.target.value })} /></div>
                 <div className="field"><label htmlFor="set-pay">Comment payer une carte cadeau ou un pack</label><textarea id="set-pay" className="input" value={settings.payment_info} onChange={(e) => setSettings({ ...settings, payment_info: e.target.value })} /></div>
                 <div className="field"><label htmlFor="set-wa">Votre WhatsApp (format 336…)</label><input id="set-wa" className="input" inputMode="tel" value={settings.owner_whatsapp} onChange={(e) => setSettings({ ...settings, owner_whatsapp: e.target.value })} /></div>
                 <button className="btn sm" onClick={() => act({ action: "settings", ...settings }, "Réglages enregistrés")}>Enregistrer</button>

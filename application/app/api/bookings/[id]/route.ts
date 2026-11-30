@@ -3,16 +3,17 @@ import { CANCEL_HOURS } from "@/lib/catalog";
 import { addReview, getBooking, getSettings, listReviews, PAY_LABEL, updateBooking } from "@/lib/store";
 import { bookingDue } from "@/lib/billing";
 import { ONLINE_PAY } from "@/lib/stripe";
+import { depositInfo, expireUnpaidHolds } from "@/lib/deposit";
+import { parisMs } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
 function hoursUntil(date: string, time: string) {
-  // Heure de Paris approximée (UTC+1/+2) : on garde une marge en prenant UTC+2
-  const t = new Date(`${date}T${time}:00+02:00`).getTime();
-  return (t - Date.now()) / 36e5;
+  return (parisMs(date, time) - Date.now()) / 36e5;
 }
 
 export async function GET(_: Request, { params }: { params: { id: string } }) {
+  await expireUnpaidHolds();
   const b = await getBooking(params.id);
   if (!b) return NextResponse.json({ error: "Rendez-vous introuvable." }, { status: 404 });
   const s = await getSettings();
@@ -25,7 +26,7 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
     },
     online: ONLINE_PAY,
     canCancel: (b.status === "pending" || b.status === "confirmed") && hoursUntil(b.date, b.time) >= CANCEL_HOURS,
-    deposit: { amount: s.deposit_amount, info: s.deposit_info },
+    deposit: depositInfo(b, s),
     review: review ? { rating: review.rating, text: review.text } : null,
   });
 }

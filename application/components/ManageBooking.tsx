@@ -1,4 +1,5 @@
 "use client";
+import { DepositBox, type DepositData } from "./DepositBox";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -10,7 +11,7 @@ type Data = {
   booking: { id: string; status: string; client_name: string; services: string[]; shape: string; length: string; date: string; time: string; minutes: number; estimate: number; final_price: number | null; gift_used: number; deposit: string; payments: { label: string; amount: number; at: string }[]; invoice: string | null; due: number };
   online: boolean;
   canCancel: boolean;
-  deposit: { amount: number; info: string };
+  deposit: DepositData;
   review: { rating: number; text: string } | null;
 };
 const LABEL: Record<string, string> = { pending: "En attente de confirmation", confirmed: "Confirmé", done: "Terminé", cancelled: "Annulé" };
@@ -69,7 +70,7 @@ export function ManageBooking({ id }: { id: string }) {
         {b.invoice && <p style={{ marginTop: 14 }}><Link className="btn ghost sm" href={`/facture/${b.invoice}`}>Voir mon reçu</Link></p>}
 
         {b.deposit === "due" && data.deposit.amount > 0 && b.status !== "cancelled" && !data.online && (
-          <div className="upsell-hero" style={{ marginTop: 14 }}><div className="t"><b>Acompte de {data.deposit.amount} € à régler</b><br /><small>{data.deposit.info}</small></div></div>
+          <div style={{ marginTop: 14 }}><DepositBox d={data.deposit} /></div>
         )}
         {b.deposit === "paid" && <p className="small" style={{ color: "var(--ok)" }}>Acompte reçu, merci !</p>}
 

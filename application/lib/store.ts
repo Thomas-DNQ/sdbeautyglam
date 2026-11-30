@@ -12,8 +12,8 @@ export type Booking = {
   estimate: number; final_price: number | null; minutes: number;
   slot_id: string; date: string; time: string; notes: string; has_photo: boolean;
   referral_used: string | null; reward_used: number; promo_code: string | null; birthday: boolean; flash: number;
-  gift_code: string | null; gift_used: number; deposit: "none" | "due" | "paid"; cancelled_by?: "client" | "admin";
-  email?: string; payments?: Payment[]; invoice?: string | null;
+  gift_code: string | null; gift_used: number; deposit: "none" | "due" | "paid"; cancelled_by?: "client" | "admin" | "auto";
+  email?: string; payments?: Payment[]; invoice?: string | null; cancelled_at?: string;
 };
 export type PayMethod = "especes" | "carte" | "en_ligne" | "virement" | "lydia";
 export const PAY_LABEL: Record<PayMethod, string> = { especes: "Espèces", carte: "Carte bancaire", en_ligne: "Carte en ligne", virement: "Virement", lydia: "Lydia / PayPal" };
@@ -23,7 +23,7 @@ export type Gift = {
   code: string; kind: "card" | "pack"; label: string; pay: number; credit: number; balance: number;
   buyer_name: string; buyer_phone: string; recipient: string; message: string;
   status: "pending" | "active" | "cancelled"; created_at: string;
-  buyer_email?: string; payments?: Payment[]; invoice?: string | null;
+  buyer_email?: string; payments?: Payment[]; invoice?: string | null; cancelled_at?: string;
 };
 export type Invoice = {
   id: string; no: string; date: string; ref: string; ref_kind: "booking" | "gift";
@@ -40,11 +40,13 @@ export type Settings = {
   business_name: string; legal_form: string; siret: string; address: string; contact_email: string; vat_mention: string;
   urssaf_rate: number; cfp_rate: number; vl_enabled: boolean; vl_rate: number; vat_threshold: number; ca_ceiling: number;
   auto_reminder: boolean; auto_review: boolean; auto_rebook: boolean; auto_birthday: boolean; rebook_days: number;
+  deposit_holder: string; deposit_iban: string; deposit_wero: string; deposit_hold_hours: number;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
+  deposit_holder: process.env.DEPOSIT_HOLDER || "", deposit_iban: process.env.DEPOSIT_IBAN || "", deposit_wero: process.env.DEPOSIT_WERO || "", deposit_hold_hours: 12,
   deposit_amount: 10,
-  deposit_info: "Acompte de 10 € par virement ou en espèces pour valider le créneau. Les coordonnées vous sont envoyées par message.",
+  deposit_info: "Acompte de 10 € par Wero ou virement pour valider le créneau, déduit du prix de la prestation.",
   banner: "",
   owner_whatsapp: process.env.NEXT_PUBLIC_OWNER_WHATSAPP || "",
   payment_info: "Règlement par virement ou en espèces. La carte est activée dès réception du paiement.",
@@ -60,7 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   auto_reminder: true, auto_review: true, auto_rebook: true, auto_birthday: false, rebook_days: 21,
 };
 
-type Coll = "slots" | "bookings" | "clients" | "gifts" | "promos" | "waitlist" | "reviews" | "photos" | "settings" | "invoices" | "expenses" | "mails" | "counters";
+type Coll = "slots" | "bookings" | "clients" | "gifts" | "promos" | "waitlist" | "reviews" | "photos" | "settings" | "invoices" | "expenses" | "mails" | "counters" | "meta";
 
 const DB_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
 export const DEMO = !DB_URL;
@@ -165,6 +167,24 @@ export async function addSlots(items: { date: string; time: string; flash?: numb
     if (!(await get<Slot>("slots", id))) await put<Slot>("slots", id, { id, date: i.date, time: i.time, taken: false, flash: i.flash || 0 });
   }
 }
+/** Ouvre automatiquement les créneaux habituels (7 j/7) jusqu'à 35 jours à l'avance.
+ *  Un créneau supprimé à la main ne revient pas : on ne génère qu'au-delà de la dernière date déjà ouverte. */
+export async function ensureSlots(days = 35) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const meta = (await get<{ until: string }>("meta", "slot_horizon")) || { until: "" };
+  const d = new Date(today + "T12:00:00Z");
+  const end = new Date(d); end.setUTCDate(end.getUTCDate() + days);
+  const endIso = end.toISOString().slice(0, 10);
+  if (meta.until >= endIso) return 0;
+  let n = 0;
+  for (let x = new Date(d); x <= end; x.setUTCDate(x.getUTCDate() + 1)) {
+    const iso = x.toISOString().slice(0, 10);
+    if (meta.until && iso <= meta.until) continue;
+    for (const time of SLOT_TIMES) { const id = `${iso}_${time}`; if (!(await get<Slot>("slots", id))) { await put<Slot>("slots", id, { id, date: iso, time, taken: false, flash: 0 }); n++; } }
+  }
+  await put("meta", "slot_horizon", { until: endIso });
+  return n;
+}
 export async function setFlash(id: string, flash: number) {
   const s = await get<Slot>("slots", id);
   if (s) await put("slots", id, { ...s, flash: Math.max(0, Math.round(flash)) });
@@ -265,7 +285,7 @@ export async function updateBooking(id: string, patch: Partial<Pick<Booking, "st
     if (s) await put("slots", s.id, { ...s, taken: false });
     if (b.gift_code && b.gift_used) await creditGift(b.gift_code, b.gift_used);
   }
-  const next = { ...b, ...patch };
+  const next: Booking = { ...b, ...patch, ...(patch.status === "cancelled" && b.status !== "cancelled" ? { cancelled_at: new Date().toISOString() } : {}) };
   await put("bookings", id, next);
   return next;
 }

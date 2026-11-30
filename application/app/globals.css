@@ -449,3 +449,23 @@ button.chip { font: inherit; color: inherit; cursor: pointer; }
 .hero p.lead .welcome { display: block; font-family: var(--display); font-style: italic; font-size: 1.5rem; line-height: 1.25; color: var(--bronze); margin-bottom: 10px; }
 .design-card { display: flex; flex-direction: column; justify-content: flex-start; }
 .design-card .row > :last-child { white-space: nowrap; }
+
+/* Acompte (Wero / virement) */
+.dep { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0 0 14px; background: var(--paper); }
+.dep-head { display: flex; gap: 16px; align-items: center; padding: 18px 20px; background: var(--ink); color: var(--paper); }
+.dep-head small { color: rgba(255,251,251,.75); }
+.dep-amt { font-family: var(--display); font-size: 2.4rem; line-height: 1; white-space: nowrap; }
+.dep-body { padding: 6px 20px 16px; }
+.dep-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.dep-k { font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: var(--taupe); }
+.dep-v { font-size: 1rem; color: var(--ink); overflow-wrap: anywhere; margin-top: 2px; }
+.dep-v.big { font-family: var(--display); font-size: 1.6rem; letter-spacing: .06em; color: var(--bronze); }
+.dep-copy { flex: none; border: 1px solid var(--line); background: var(--ivory); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .8rem; cursor: pointer; }
+.dep-copy:hover { border-color: var(--bronze); }
+.dep-note { font-size: .85rem; color: var(--taupe); margin: 12px 0 0; }
+
+/* Pages légales */
+.legal h2 { font-family: var(--display); font-weight: 500; font-size: 1.5rem; margin: 30px 0 8px; }
+.legal p, .legal li { color: var(--ink-2); line-height: 1.7; }
+.legal ul { padding-left: 1.2em; }
+.legal a { color: var(--bronze); }

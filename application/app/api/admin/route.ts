@@ -5,9 +5,10 @@ import type { Promo } from "@/lib/catalog";
 import { activateGift, bookingDue, recordBookingPayment, runAutomations } from "@/lib/billing";
 import { MAILS, MAIL_LIVE, sendMail } from "@/lib/mail";
 import { createCheckout, ONLINE_PAY, STRIPE_LIVE } from "@/lib/stripe";
+import { depositRef, expireUnpaidHolds } from "@/lib/deposit";
 import {
   addExpense, COMPTA, deleteExpense, getBooking, getClient, listExpenses, listInvoices, listMails, PAY_LABEL, type PayMethod,
-  addSlots, closeWait, DEMO, deletePromo, getSettings, listBookings, listClients, listGifts, listPromos, listReviews, listSlots, listWait,
+  addSlots, closeWait, DEMO, ensureSlots, deletePromo, getSettings, listBookings, listClients, listGifts, listPromos, listReviews, listSlots, listWait,
   removeSlot, savePromo, saveSettings, setFlash, setGiftStatus, setReview, updateBooking, type BookingStatus,
 } from "@/lib/store";
 
@@ -18,12 +19,13 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
 
 export async function GET() {
   if (!isAdmin()) return unauthorized();
+  await Promise.all([expireUnpaidHolds(), ensureSlots()]);
   const [bookings, slots, clients, promos, gifts, waitlist, reviews, settings, invoices, expenses, mails] = await Promise.all([
     listBookings(), listSlots(), listClients(), listPromos(), listGifts(), listWait(), listReviews(), getSettings(),
     listInvoices(), COMPTA ? listExpenses() : Promise.resolve([]), listMails(),
   ]);
   return NextResponse.json({
-    demo: DEMO, bookings, slots, clients, promos, gifts, waitlist, reviews, settings, invoices, expenses, mails: mails.slice(0, 200),
+    demo: DEMO, bookings: bookings.map((b) => ({ ...b, deposit_ref: depositRef(b.id) })), slots, clients, promos, gifts, waitlist, reviews, settings, invoices, expenses, mails: mails.slice(0, 200),
     features: { compta: COMPTA, online: ONLINE_PAY, stripe: STRIPE_LIVE, mail: MAIL_LIVE }, methods: PAY_LABEL,
   });
 }
@@ -53,6 +55,16 @@ export async function POST(req: Request) {
       });
       if (r && status === "confirmed") { const em = r.email || (await getClient(r.phone))?.email; if (em) await sendMail({ ...MAILS.confirmed(r, await getSettings()), to: em }); }
       return r ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Rendez-vous introuvable." }, { status: 404 });
+    }
+    case "depositReceived": {
+      const s = await getSettings();
+      const r = await recordBookingPayment(String(body.id), [{ method: body.method === "especes" ? "especes" : "virement", amount: s.deposit_amount, note: "Acompte" }]);
+      if ("error" in r) return bad(r.error as string);
+      let b = r.booking;
+      if (b.status === "pending") { b = (await updateBooking(b.id, { status: "confirmed" })) || b; }
+      const em = b.email || (await getClient(b.phone))?.email;
+      if (em) await sendMail({ ...MAILS.confirmed(b, s), to: em });
+      return NextResponse.json({ ok: true });
     }
     case "addSlots": {
       const items = (Array.isArray(body.items) ? body.items : []).filter(
@@ -129,6 +141,10 @@ export async function POST(req: Request) {
         vat_threshold: Number(body.vat_threshold) || 0, ca_ceiling: Number(body.ca_ceiling) || 0,
         auto_reminder: !!body.auto_reminder, auto_review: !!body.auto_review, auto_rebook: !!body.auto_rebook, auto_birthday: !!body.auto_birthday,
         rebook_days: Math.max(7, Math.min(60, Number(body.rebook_days) || 21)),
+        deposit_holder: String(body.deposit_holder || "").slice(0, 80),
+        deposit_iban: String(body.deposit_iban || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").slice(0, 42),
+        deposit_wero: String(body.deposit_wero || "").replace(/[^\d +]/g, "").slice(0, 20),
+        deposit_hold_hours: Math.max(2, Math.min(48, Math.round(Number(body.deposit_hold_hours) || 12))),
       });
       return NextResponse.json({ ok: true });
     }

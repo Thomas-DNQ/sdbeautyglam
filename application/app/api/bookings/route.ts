@@ -4,6 +4,8 @@ import { birthMonth, quote } from "@/lib/pricing";
 import { createBooking, getClient, getSettings, normalizePhone, upsertClient } from "@/lib/store";
 import { notifyNewBooking } from "@/lib/notify";
 import { MAILS, sendMail } from "@/lib/mail";
+import { depositInfo, expireUnpaidHolds } from "@/lib/deposit";
+import { parisMs } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,7 @@ export async function POST(req: Request) {
   if (!name) return NextResponse.json({ error: "Indiquez votre prénom." }, { status: 400 });
   if (phone.length < 9) return NextResponse.json({ error: "Numéro de téléphone invalide." }, { status: 400 });
 
+  await expireUnpaidHolds();
   const q = await quote({
     services: (body.services as string[]) || [], length: String(body.length || ""), addons: ((body.addons as string[]) || []).map(String).slice(0, 10),
     slotId: String(body.slotId || ""), phone, promo: String(body.promo || ""), referral: String(body.referral || ""), giftCode: String(body.giftCode || ""), birthday,
@@ -31,7 +34,7 @@ export async function POST(req: Request) {
   if (!q.est.lines.length) return NextResponse.json({ error: "Choisissez au moins une prestation." }, { status: 400 });
   if (!q.slot || q.slot.taken) return NextResponse.json({ error: "Ce créneau n'est plus disponible. Choisissez-en un autre." }, { status: 409 });
 
-  if (new Date(`${q.slot.date}T${q.slot.time}:00`).getTime() - Date.now() < MIN_NOTICE_HOURS * 36e5)
+  if (parisMs(q.slot.date, q.slot.time) - Date.now() < MIN_NOTICE_HOURS * 36e5)
     return NextResponse.json({ error: `Les réservations se font au plus tard ${MIN_NOTICE_HOURS} h avant. Choisissez un autre créneau.` }, { status: 409 });
 
   await upsertClient(name, phone, instagram, birthday, email);
@@ -46,12 +49,13 @@ export async function POST(req: Request) {
     email, payments: [], invoice: null,
   }, photo);
   if ("error" in res) return NextResponse.json(res, { status: 409 });
-  await notifyNewBooking(res);
-  if (email) await sendMail({ ...MAILS.received(res), to: email });
+  const dep = res.deposit === "due" ? depositInfo(res, settings) : null;
+  await notifyNewBooking(res, dep?.ref);
+  if (email) await sendMail({ ...MAILS.received(res, dep), to: email });
   const client = await getClient(phone);
   return NextResponse.json({
     booking: { id: res.id, date: res.date, time: res.time, estimate: res.estimate, minutes: res.minutes, gift_used: res.gift_used, deposit: res.deposit },
-    deposit: { amount: settings.deposit_amount, info: settings.deposit_info },
+    deposit: dep || { amount: settings.deposit_amount, info: settings.deposit_info },
     lines: q.est.lines,
     client: client ? { stamps: client.stamps, referral_code: client.referral_code, goal: LOYALTY.goal } : null,
   });

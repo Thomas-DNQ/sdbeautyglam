@@ -18,3 +18,15 @@ export function isAdmin() {
   const c = cookies().get(ADMIN_COOKIE)?.value;
   return !!c && c === tokenFor(pw);
 }
+
+// ─── Accès « suivi » (Thomas) : séparé de l'espace gérante ───
+export const SUIVI_COOKIE = "sd_suivi";
+export function suiviPassword() {
+  return process.env.SUIVI_PASSWORD || (DEMO ? "suivi" : "");
+}
+export function isSuivi() {
+  const pw = suiviPassword();
+  if (!pw) return false;
+  const c = cookies().get(SUIVI_COOKIE)?.value;
+  return !!c && c === tokenFor("suivi::" + pw);
+}
