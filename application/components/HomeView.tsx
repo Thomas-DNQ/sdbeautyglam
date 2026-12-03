@@ -87,16 +87,6 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
             <div className="hero-photos rise d2">
               <img className="p1" src="/gallery/p06.jpg" alt="Pose amande, effet pierre précieuse vert et doré, réalisée par SD Beauty Glam" />
               <img className="p2" src="/gallery/p04.jpg" alt="Ongles courts bordeaux à pois blancs" />
-              {noel && (
-                <div className="gift-wrap" aria-hidden="true">
-                  <span className="rib-v" /><span className="rib-h" />
-                  <svg className="bow" viewBox="0 0 120 80"><defs><linearGradient id="bw" x1="0" x2="1"><stop offset="0" stopColor="#f3dfa8" /><stop offset=".5" stopColor="#c9a35a" /><stop offset="1" stopColor="#e8cf96" /></linearGradient></defs>
-                    <path d="M60 40 C40 5 8 8 12 30 C15 48 42 46 60 40Z" fill="url(#bw)" stroke="#9c7a35" strokeWidth="1.5" />
-                    <path d="M60 40 C80 5 112 8 108 30 C105 48 78 46 60 40Z" fill="url(#bw)" stroke="#9c7a35" strokeWidth="1.5" />
-                    <path d="M58 42 L44 76 L52 72 L58 78 L62 44Z M62 42 L76 76 L68 72 L62 78 L58 44Z" fill="url(#bw)" stroke="#9c7a35" strokeWidth="1.2" />
-                    <ellipse cx="60" cy="40" rx="9" ry="8" fill="#c9a35a" stroke="#9c7a35" strokeWidth="1.5" /></svg>
-                </div>
-              )}
               <div className="stamp-badge"><span><b>{LOYALTY.goal}</b>tampons<br />= 30 € offerts</span></div>
             </div>
           </div>
