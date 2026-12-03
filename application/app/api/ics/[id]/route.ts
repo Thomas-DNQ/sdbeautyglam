@@ -1,5 +1,6 @@
 import { getBooking } from "@/lib/store";
 import { BRAND, SERVICES } from "@/lib/catalog";
+import { parisMs } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}
 export async function GET(_: Request, { params }: { params: { id: string } }) {
   const b = await getBooking(params.id);
   if (!b) return new Response("Introuvable", { status: 404 });
-  const start = new Date(`${b.date}T${b.time}:00+02:00`);
+  const start = new Date(parisMs(b.date, b.time));
   const end = new Date(start.getTime() + b.minutes * 60000);
   const what = b.services.map((s) => SERVICES.find((x) => x.id === s)?.name || s).join(" + ");
   const ics = [
