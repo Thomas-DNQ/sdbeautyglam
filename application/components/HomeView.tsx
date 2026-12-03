@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Header } from "./Header";
 import { ShapeIcon } from "./ShapeIcon";
 import { DesignGallery, FlashNudge, RevealOnScroll, WelcomePopup } from "./Interactive";
-import { BIRTHDAY_PERCENT, BRAND, DUO_DISCOUNT, FEATURES, MIN_NOTICE_HOURS, LENGTHS, LOYALTY, PACKS, POLICIES, priceLabel, SERVICES, SHAPES } from "@/lib/catalog";
+import { BIRTHDAY_PERCENT, BRAND, GIFT_AMOUNTS, DUO_DISCOUNT, FEATURES, MIN_NOTICE_HOURS, LENGTHS, LOYALTY, PACKS, POLICIES, priceLabel, SERVICES, SHAPES } from "@/lib/catalog";
 import { ensureSlots, getSettings, listPromos, listReviews, listSlots } from "@/lib/store";
 import { hour, longDate, todayISO, parisMs } from "@/lib/dates";
 
@@ -29,7 +29,9 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
   const weekEnd = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   const freeThisWeek = free.filter((s) => s.date <= weekEnd).length;
   const avg = reviews.length ? (reviews.reduce((t, r) => t + r.rating, 0) / reviews.length).toFixed(1).replace(".", ",") : null;
+  const noel = settings?.theme_noel !== false && !!settings;
   const announces = [
+    noel ? "Noël chez SD : offrez une carte cadeau" : "",
     settings?.banner,
     flash.length ? `Créneaux flash jusqu’à −${Math.max(...flash.map((f) => f.flash))} € cette semaine` : "",
     `Formule duo mains + pieds : −${DUO_DISCOUNT} €`,
@@ -56,6 +58,7 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
         <section className="hero">
           <div className="wrap hero-grid">
             <div>
+              {noel && <div className="noel-chip rise">✦ Édition des fêtes ✦</div>}
               <div className="eyebrow rise">{BRAND.tagline} · {BRAND.city}</div>
               <h1 className="display rise d1" style={{ marginTop: 18 }}>
                 <span className="script">Vos ongles,</span>
@@ -93,6 +96,14 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
               <p>Cumulables avec la carte de fidélité. Appliquées automatiquement à la réservation.</p>
             </div>
             <div className="offers">
+              {noel && (
+                <div className="offer-card dark noel-card reveal">
+                  <div className="eyebrow noel-gold">Spécial fêtes</div>
+                  <div className="big">Offrez des ongles signés SD</div>
+                  <p className="grow" style={{ margin: 0, color: "var(--nude)" }}>Carte cadeau de {Math.min(...GIFT_AMOUNTS)} à {Math.max(...GIFT_AMOUNTS)} €, ou un pack avec crédit offert. Le cadeau qui fait plaisir à coup sûr.</p>
+                  <Link className="btn sm noel-btn" href="/cadeau">Offrir une carte cadeau</Link>
+                </div>
+              )}
               {flash.length > 0 && (
                 <div className="offer-card dark reveal">
                   <div className="eyebrow" style={{ color: "var(--nude)" }}>Créneaux flash</div>

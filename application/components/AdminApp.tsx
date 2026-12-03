@@ -19,7 +19,7 @@ type Client = { phone: string; name: string; instagram: string; stamps: number; 
 type Gift = { code: string; kind: string; label: string; pay: number; credit: number; balance: number; buyer_name: string; buyer_phone: string; buyer_email?: string; recipient: string; message: string; status: string; created_at: string; payments?: Pay[]; invoice?: string | null };
 type Wait = { id: string; name: string; phone: string; wish: string; created_at: string; status: string };
 type Review = { id: string; name: string; rating: number; text: string; approved: boolean };
-type Settings = { deposit_amount: number; deposit_info: string; deposit_holder: string; deposit_iban: string; deposit_wero: string; deposit_hold_hours: number; banner: string; owner_whatsapp: string; payment_info: string; popup_code: string } & ASettings;
+type Settings = { deposit_amount: number; deposit_info: string; deposit_holder: string; deposit_iban: string; deposit_wero: string; deposit_hold_hours: number; theme_noel: boolean; banner: string; owner_whatsapp: string; payment_info: string; popup_code: string } & ASettings;
 type Data = {
   demo: boolean; bookings: Booking[]; slots: Slot[]; clients: Client[]; promos: Promo[]; gifts: Gift[]; waitlist: Wait[]; reviews: Review[]; settings: Settings;
   invoices: AInvoice[]; expenses: AExpense[]; mails: AMail[]; features: { compta: boolean; online: boolean; stripe: boolean; mail: boolean }; methods: Record<string, string>;
@@ -353,6 +353,14 @@ export function AdminApp({ initiallyAuthed, demo }: { initiallyAuthed: boolean; 
                     <div className="h3">Bandeau défilant</div>
                     <p className="muted small">Le message en haut du site (ex : offre du moment).</p>
                     <input id="set-banner" className="input" value={settings.banner} onChange={(e) => setSettings({ ...settings, banner: e.target.value })} placeholder="Ex : Nouveau : brow lift disponible" />
+                  </div>
+                  <div className="panel">
+                    <div className="h3">Thème de Noël</div>
+                    <p className="muted small">Neige légère, touches dorées et encart « cartes cadeaux » pour les fêtes. Décochez pour revenir au site classique.</p>
+                    <label className="row-line" style={{ gap: 10, cursor: "pointer" }}>
+                      <input type="checkbox" checked={settings.theme_noel !== false} onChange={(e) => setSettings({ ...settings, theme_noel: e.target.checked })} />
+                      <span>{settings.theme_noel !== false ? "Activé sur le site" : "Désactivé"}</span>
+                    </label>
                   </div>
                   {FEATURES.promo && <div className="panel">
                     <div className="h3">Pop-up de bienvenue</div>

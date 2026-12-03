@@ -145,6 +145,7 @@ export async function POST(req: Request) {
         deposit_iban: String(body.deposit_iban || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").slice(0, 42),
         deposit_wero: String(body.deposit_wero || "").replace(/[^\d +]/g, "").slice(0, 20),
         deposit_hold_hours: Math.max(2, Math.min(48, Math.round(Number(body.deposit_hold_hours) || 12))),
+        ...(body.theme_noel === undefined ? {} : { theme_noel: !!body.theme_noel }),
       });
       return NextResponse.json({ ok: true });
     }

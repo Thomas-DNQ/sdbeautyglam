@@ -469,3 +469,22 @@ button.chip { font: inherit; color: inherit; cursor: pointer; }
 .legal p, .legal li { color: var(--ink-2); line-height: 1.7; }
 .legal ul { padding-left: 1.2em; }
 .legal a { color: var(--bronze); }
+
+/* ───────── Thème de Noël (activable / désactivable dans l'espace gérante) ───────── */
+.noel { --gold: #c9a35a; --gold-2: #e8cf96; }
+.snow { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.snow .flake { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .85; box-shadow: 0 0 6px rgba(201,163,90,.35); animation: snowfall linear infinite; }
+.snow .flake.star { background: none; box-shadow: none; color: var(--gold); font-size: 11px; line-height: 1; width: auto !important; height: auto !important; opacity: .7; }
+@keyframes snowfall { 0% { transform: translate3d(0, -10px, 0); } 100% { transform: translate3d(var(--drift, 0), 105vh, 0); } }
+@media (max-width: 640px) { .snow .flake:nth-child(2n) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+.noel .announce { background: linear-gradient(90deg, #2a1220, #4a1428 50%, #2a1220); }
+.noel .announce-track span::before { color: var(--gold-2); }
+.noel-chip { display: inline-block; margin-bottom: 14px; padding: 6px 14px; border-radius: 999px; font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: #7a5a1e; background: linear-gradient(120deg, #f6ead0, #e8cf96 50%, #f6ead0); background-size: 200% 100%; animation: noelshine 6s ease-in-out infinite; box-shadow: 0 6px 18px -10px rgba(122,90,30,.6); }
+@keyframes noelshine { 0%, 100% { background-position: 0 0; } 50% { background-position: 100% 0; } }
+.noel .stamp-badge { box-shadow: 0 0 0 3px var(--gold-2), var(--shadow-lg, 0 20px 40px -20px rgba(0,0,0,.4)); }
+.noel-card { background: radial-gradient(120% 90% at 100% 0%, rgba(201,163,90,.28), transparent 55%), linear-gradient(150deg, #4a1428, #2a1220) !important; border-color: rgba(201,163,90,.45) !important; position: relative; overflow: hidden; }
+.noel-card::after { content: "✦"; position: absolute; right: 18px; top: 14px; color: var(--gold-2); font-size: 1.2rem; opacity: .9; }
+.noel-card .big { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1; }
+.noel-gold { color: var(--gold-2) !important; }
+.noel-btn { background: linear-gradient(120deg, #e8cf96, #c9a35a) !important; color: #2a1220 !important; border-color: transparent !important; align-self: flex-start; }

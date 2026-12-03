@@ -41,10 +41,12 @@ export type Settings = {
   urssaf_rate: number; cfp_rate: number; vl_enabled: boolean; vl_rate: number; vat_threshold: number; ca_ceiling: number;
   auto_reminder: boolean; auto_review: boolean; auto_rebook: boolean; auto_birthday: boolean; rebook_days: number;
   deposit_holder: string; deposit_iban: string; deposit_wero: string; deposit_hold_hours: number;
+  /** Thème de saison (Noël) : neige légère, bandeau et encart cadeaux. */
+  theme_noel: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  deposit_holder: process.env.DEPOSIT_HOLDER || "", deposit_iban: process.env.DEPOSIT_IBAN || "", deposit_wero: process.env.DEPOSIT_WERO || "", deposit_hold_hours: 12,
+  deposit_holder: process.env.DEPOSIT_HOLDER || "", deposit_iban: process.env.DEPOSIT_IBAN || "", deposit_wero: process.env.DEPOSIT_WERO || "", deposit_hold_hours: 12, theme_noel: true,
   deposit_amount: 10,
   deposit_info: "Acompte de 10 € par Wero ou virement pour valider le créneau, déduit du prix de la prestation.",
   banner: "",
