@@ -12,6 +12,7 @@ export function Monogram() {
 export function Header({ cta = true }: { cta?: boolean }) {
   return (
     <header className="header">
+      <div className="garland" aria-hidden="true" />
       <div className="wrap">
         <Monogram />
         <nav className="nav">

@@ -488,3 +488,26 @@ button.chip { font: inherit; color: inherit; cursor: pointer; }
 .noel-card .big { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1; }
 .noel-gold { color: var(--gold-2) !important; }
 .noel-btn { background: linear-gradient(120deg, #e8cf96, #c9a35a) !important; color: #2a1220 !important; border-color: transparent !important; align-self: flex-start; }
+
+/* Thème de Noël, version plus marquée */
+.snow .flake { background: radial-gradient(circle at 35% 35%, #fff, #fdf3f5 70%); box-shadow: 0 0 0 1px rgba(123,35,64,.06), 0 1px 6px rgba(123,35,64,.28); }
+.snow .flake.star { border-radius: 0; background: linear-gradient(135deg, #f3dfa8, #c9a35a); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); box-shadow: none; filter: drop-shadow(0 0 4px rgba(232,207,150,.9)); opacity: .9; }
+.garland { display: none; }
+.noel .garland { display: block; position: absolute; left: 0; right: 0; bottom: -15px; height: 18px; pointer-events: none; z-index: 2;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='18'><path d='M0 2 Q30 12 60 2 Q90 12 120 2' fill='none' stroke='%232a1220' stroke-opacity='.55' stroke-width='1.2'/></svg>") repeat-x; }
+.noel .garland::before, .noel .garland::after { content: ""; position: absolute; inset: 0; background-repeat: repeat-x; background-size: 120px 18px; }
+.noel .garland::before { background-image: radial-gradient(circle 4.5px at 15px 9px, #e8cf96 0 3.5px, transparent 4.5px), radial-gradient(circle 4.5px at 75px 9px, #b52b4a 0 3.5px, transparent 4.5px); filter: drop-shadow(0 0 4px rgba(232,207,150,.95)); animation: twinkle 1.6s ease-in-out infinite; }
+.noel .garland::after { background-image: radial-gradient(circle 4.5px at 45px 9px, #fff 0 3.5px, transparent 4.5px), radial-gradient(circle 4.5px at 105px 9px, #2f6b4f 0 3.5px, transparent 4.5px); filter: drop-shadow(0 0 4px rgba(255,255,255,.95)); animation: twinkle 1.6s ease-in-out .8s infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.noel .hero { position: relative; background: radial-gradient(60% 50% at 85% 30%, rgba(201,163,90,.14), transparent 70%); }
+.noel .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 34px; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='34' preserveAspectRatio='none'><path d='M0 34 L0 22 Q20 8 40 18 Q60 30 80 16 Q100 4 120 18 Q140 30 160 14 Q180 2 200 18 Q220 28 240 20 L240 34Z' fill='%23fffbfb'/></svg>") repeat-x; background-size: 240px 34px; filter: drop-shadow(0 -3px 4px rgba(123,35,64,.08)); }
+.gift-wrap { position: absolute; right: 0; bottom: 0; width: 46%; height: 52%; pointer-events: none; animation: floaty 6s ease-in-out infinite; }
+.gift-wrap .rib-v { position: absolute; top: 0; bottom: 0; left: 50%; width: 16px; margin-left: -8px; background: linear-gradient(90deg, #9c7a35, #e8cf96 40%, #f6e7bf 50%, #e8cf96 60%, #9c7a35); opacity: .92; }
+.gift-wrap .rib-h { position: absolute; left: 0; right: 0; top: 38%; height: 16px; background: linear-gradient(180deg, #9c7a35, #e8cf96 40%, #f6e7bf 50%, #e8cf96 60%, #9c7a35); opacity: .92; }
+.gift-wrap .bow { position: absolute; left: 50%; top: 38%; width: 96px; margin: -46px 0 0 -48px; filter: drop-shadow(0 8px 10px rgba(42,18,32,.35)); }
+.noel .stamp-badge::before { content: ""; position: absolute; top: -9px; left: 8px; right: 8px; height: 30px; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'><path d='M4 16 Q8 4 22 6 Q34 0 50 4 Q66 0 78 6 Q92 4 96 16 Q97 21 92 20 Q90 27 85 21 Q78 19 74 22 Q70 29 65 22 Q55 18 45 22 Q40 28 36 21 Q28 18 22 21 Q17 26 14 20 Q6 23 4 16Z' fill='white'/></svg>") center/100% 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(42,18,32,.25)); }
+.noel-chip { font-size: .78rem; padding: 7px 16px; white-space: nowrap; }
+@media (max-width: 480px) { .noel-chip { font-size: .66rem; letter-spacing: .14em; } }

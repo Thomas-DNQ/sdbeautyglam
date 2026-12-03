@@ -30,8 +30,11 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
   const freeThisWeek = free.filter((s) => s.date <= weekEnd).length;
   const avg = reviews.length ? (reviews.reduce((t, r) => t + r.rating, 0) / reviews.length).toFixed(1).replace(".", ",") : null;
   const noel = settings?.theme_noel !== false && !!settings;
+  const parisDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const xmasLeft = Math.round((Date.UTC(+parisDay.slice(0, 4), 11, 25) - Date.UTC(+parisDay.slice(0, 4), +parisDay.slice(5, 7) - 1, +parisDay.slice(8, 10))) / 864e5);
   const announces = [
     noel ? "Noël chez SD : offrez une carte cadeau" : "",
+    noel && xmasLeft > 0 ? "Pose des fêtes : réservez avant Noël, les créneaux partent vite" : "",
     settings?.banner,
     flash.length ? `Créneaux flash jusqu’à −${Math.max(...flash.map((f) => f.flash))} € cette semaine` : "",
     `Formule duo mains + pieds : −${DUO_DISCOUNT} €`,
@@ -58,7 +61,7 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
         <section className="hero">
           <div className="wrap hero-grid">
             <div>
-              {noel && <div className="noel-chip rise">✦ Édition des fêtes ✦</div>}
+              {noel && <div className="noel-chip rise">✦ {xmasLeft > 1 ? `Plus que ${xmasLeft} jours avant Noël` : xmasLeft === 1 ? "C’est demain Noël" : "Joyeuses fêtes"} ✦</div>}
               <div className="eyebrow rise">{BRAND.tagline} · {BRAND.city}</div>
               <h1 className="display rise d1" style={{ marginTop: 18 }}>
                 <span className="script">Vos ongles,</span>
@@ -84,6 +87,16 @@ export function HomeView({ free, flash, publicPromos, reviews, settings, popupPr
             <div className="hero-photos rise d2">
               <img className="p1" src="/gallery/p06.jpg" alt="Pose amande, effet pierre précieuse vert et doré, réalisée par SD Beauty Glam" />
               <img className="p2" src="/gallery/p04.jpg" alt="Ongles courts bordeaux à pois blancs" />
+              {noel && (
+                <div className="gift-wrap" aria-hidden="true">
+                  <span className="rib-v" /><span className="rib-h" />
+                  <svg className="bow" viewBox="0 0 120 80"><defs><linearGradient id="bw" x1="0" x2="1"><stop offset="0" stopColor="#f3dfa8" /><stop offset=".5" stopColor="#c9a35a" /><stop offset="1" stopColor="#e8cf96" /></linearGradient></defs>
+                    <path d="M60 40 C40 5 8 8 12 30 C15 48 42 46 60 40Z" fill="url(#bw)" stroke="#9c7a35" strokeWidth="1.5" />
+                    <path d="M60 40 C80 5 112 8 108 30 C105 48 78 46 60 40Z" fill="url(#bw)" stroke="#9c7a35" strokeWidth="1.5" />
+                    <path d="M58 42 L44 76 L52 72 L58 78 L62 44Z M62 42 L76 76 L68 72 L62 78 L58 44Z" fill="url(#bw)" stroke="#9c7a35" strokeWidth="1.2" />
+                    <ellipse cx="60" cy="40" rx="9" ry="8" fill="#c9a35a" stroke="#9c7a35" strokeWidth="1.5" /></svg>
+                </div>
+              )}
               <div className="stamp-badge"><span><b>{LOYALTY.goal}</b>tampons<br />= 30 € offerts</span></div>
             </div>
           </div>
